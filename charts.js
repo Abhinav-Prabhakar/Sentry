@@ -29,6 +29,7 @@
   const hideTip = () => tip.classed('on', false);
 
   /* ---------- responsive mount helper ---------- */
+  const refresh = [];
   function mount(el, draw) {
     if (!el) return;
     let w = 0;
@@ -39,6 +40,7 @@
       el.textContent = '';
       draw(d3.select(el), nw);
     };
+    refresh.push(() => { w=0; run(); });
     new ResizeObserver(run).observe(el);
     run();
   }
@@ -56,16 +58,16 @@
       const endX = W - 20;
       const x = d3.scaleBand().domain(d3.range(k.values.length)).range([3, endX - 6]).paddingInner(.62);
       const ext = d3.extent(k.values);
-      const h = d3.scaleLinear().domain(ext).range([27, 32]);
+      const h = d3.scaleLinear().domain(ext).range([9, 43]);
       svg.append('rect').attr('x', 3).attr('y', 11).attr('width', endX - 3).attr('height', 63).attr('fill', `url(#${id})`);
       svg.append('g').selectAll('rect').data(k.values).join('rect')
-        .attr('x', (d, i) => x(i)).attr('width', x.bandwidth()).attr('y', d => 74 - h(d)).attr('height', d => h(d))
+        .attr('x', (d, i) => x(i)).attr('width', x.bandwidth()).attr('y', d => 74 - (d ? h(d) : 2)).attr('height', d => d ? h(d) : 2)
         .attr('fill', k.color).attr('opacity', .9)
-        .on('mousemove', (e, d) => showTip(e, `<b>${d.toFixed(1)}</b> assets<br><span>${k.values.length - k.values.indexOf(d)} days ago</span>`))
+        .on('mousemove', (e, d) => showTip(e, `<b>${d}</b> ${k.label}<br><span>${DATA.portfolioTrend.dates[Array.from(e.target.parentNode.children).indexOf(e.target)]}</span>`))
         .on('mouseleave', hideTip);
       [-3, 0, 3].forEach(dx => svg.append('rect').attr('x', endX + dx - .65).attr('y', 17).attr('width', 1.3).attr('height', 57).attr('fill', k.color));
       svg.append('circle').attr('cx', endX).attr('cy', 11).attr('r', 5.3).attr('fill', '#fff').attr('stroke', k.color).attr('stroke-width', 3);
-      const trendUp = k.trend !== 'down';
+      if(k.values[0]===k.values.at(-1)) return; const trendUp = k.values[0]<k.values.at(-1);
       svg.append('path').attr('d', trendUp ? 'M25 4.5 L29.5 12 H20.5 Z' : 'M25 12 L29.5 4.5 H20.5 Z')
         .attr('fill', k.color).attr('stroke', k.color).attr('stroke-linejoin', 'round');
     });
@@ -104,14 +106,15 @@
     col.append('rect').attr('x', -x.step() / 2).attr('width', x.step()).attr('y', bottom - rows * rowGap).attr('height', rows * rowGap + 8).attr('fill', 'transparent');
     col.selectAll('circle').data(c => d3.range(c.assets).map(i => ({ i, c }))).join('circle')
       .attr('cy', d => bottom - d.i * rowGap).attr('r', r)
-      .attr('fill', d => d.i < d.c.exposed ? LEVEL[d.c.level] : GRAY);
-    col.on('mousemove', (e, c) => showTip(e, `<b>Week ${c.week}</b><br>${c.exposed} of ${c.assets} assets exposed${c.level ? `<br><span style="color:${LEVEL[c.level]}">● ${c.level[0].toUpperCase() + c.level.slice(1)}</span>` : ''}`))
+      .attr('fill', d => LEVEL[d.c.levels[d.i]] || GRAY);
+    col.on('mousemove', (e, c) => showTip(e, `<b>${c.week}</b><br>${c.high} of ${c.total} at high or critical risk`))
       .on('mouseleave', hideTip);
   });
 
   /* ---------- Trend charts ---------- */
   function trend(el, T, o) {
     mount(el, (root, W) => {
+      if(T.dates.length<2){root.append('p').attr('class','blank').text('Add readings on another day to see a trend.');return;}
       const dates = T.dates.map(parse);
       const series = dates.map((d, i) => ({ d, v: T.score[i], vol: T.volume[i] }));
       const x = d3.scaleUtc().domain(d3.extent(dates)).range([o.left, W - o.right]);
@@ -151,8 +154,8 @@
       svg.append('path').attr('d', line(series)).attr('fill', 'none').attr('stroke', '#cc3550').attr('stroke-width', 1.9).attr('stroke-linejoin', 'round');
 
       // month axis
-      svg.append('g').selectAll('text').data(d3.utcMonth.range(...x.domain().map((d, i) => i ? d3.utcDay.offset(d, 1) : d))).join('text')
-        .attr('class', 'ax').attr('text-anchor', 'middle').attr('x', d => Math.max(o.left + 8, x(d))).attr('y', o.monthY).text(d3.utcFormat('%b'));
+      svg.append('g').selectAll('text').data(x.ticks(Math.min(dates.length-1,Math.max(2,Math.floor(W/85)))).filter(d=>d.getUTCHours()===0)).join('text')
+        .attr('class', 'ax').attr('text-anchor', 'middle').attr('x', d => Math.min(W-25, Math.max(o.left + 20, x(d)))).attr('y', o.monthY).text(d3.utcFormat('%b %-d'));
 
       // annotation (peak in the highlighted window)
       const A = T.annotation, ad = parse(A.date), av = series[d3.bisector(s => s.d).left(series, ad)];
@@ -179,7 +182,7 @@
           focus.style('display', null);
           focus.select('line').attr('x1', x(s.d)).attr('x2', x(s.d));
           focus.select('circle').attr('cx', x(s.d)).attr('cy', y(s.v));
-          showTip(e, `<b>${fmtDay(s.d)}</b><br>Risk score <b>${s.v.toFixed(1)}</b><br><span>Exposure ${s.vol.toFixed(0)}</span>`);
+          showTip(e, `<b>${fmtDay(s.d)}</b><br>Risk score <b>${s.v.toFixed(1)}</b><br><span>High or critical ${s.vol.toFixed(0)}%</span>`);
         })
         .on('mouseleave', () => { focus.style('display', 'none'); hideTip(); });
     });
@@ -192,10 +195,10 @@
 
   /* ---------- Risk type distribution ---------- */
   mount(document.getElementById('dist'), (root, W) => {
-    const bars = DATA.distribution.bars, H = 232, base = 227;
+    const bars = DATA.distribution.bars, H = 232, base = 202;
     const x = d3.scalePoint().domain(d3.range(bars.length)).range([19, W - 19]);
-    const y = d3.scaleLinear().domain([0, 100]).range([base, 7]);
-    const bw = Math.max(1.4, Math.min(2.2, x.step() * .3));
+    const y = d3.scaleLinear().domain([0,100]).range([base, 7]);
+    const bw = Math.max(1.4, Math.min(6,x.step() * .53));
     const svg = root.append('svg').attr('width', W).attr('height', H);
     svg.append('g').selectAll('rect').data(bars).join('rect')
       .attr('x', (d, i) => x(i) - bw / 2).attr('width', bw).attr('rx', bw / 2)
@@ -204,41 +207,16 @@
     // hover targets
     svg.append('g').selectAll('rect').data(bars).join('rect')
       .attr('x', (d, i) => x(i) - x.step() / 2).attr('width', x.step()).attr('y', 0).attr('height', base).attr('fill', 'transparent')
-      .on('mousemove', (e, d) => showTip(e, `<b>${d.count}</b> assets<br><span>${d.type ? TYPE[d.type].label : 'Other / unclassified'}</span>`))
+      .on('mousemove', (e, d) => d.type ? showTip(e, `<b>${TYPE[d.type].label} · ${d.count}/100</b><br><span>${d.range}</span>`) : hideTip())
       .on('mouseleave', hideTip);
-    // trend markers above each risk type's run
-    for (const [type, dir] of Object.entries(DATA.distribution.trend)) {
-      const idx = bars.map((b, i) => b.type === type ? i : -1).filter(i => i >= 0);
-      const at = idx[Math.round((idx.length - 1) * (dir === 'up' ? .62 : .55))];
-      const top = d3.min(idx.slice(Math.max(0, idx.indexOf(at) - 1), idx.indexOf(at) + 2), i => y(bars[i].count));
-      const cx = x(at), cy = Math.min(top - 14, dir === 'up' ? y(bars[at].count) - 14 : base - 40);
-      const g = svg.append('g').attr('transform', `translate(${cx},${cy})`).style('pointer-events', 'none');
-      g.append('circle').attr('r', 7.5).attr('fill', TYPE[type].color).attr('stroke', '#fff').attr('stroke-width', 1.5);
-      g.append('path').attr('d', dir === 'up' ? 'M-2.4 2.4 L2.4 -2.4 M-1 -2.4 H2.4 V1' : 'M-2.4 -2.4 L2.4 2.4 M2.4 -1 V2.4 H-1')
-        .attr('stroke', '#fff').attr('stroke-width', 1.3).attr('fill', 'none').attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round');
+
+    for(const type of Object.keys(TYPE)){
+      const indices=bars.flatMap((b,i)=>b.type===type?[i]:[])
+      if(!indices.length)continue
+      const first=indices[0],last=indices.at(-1)
+      svg.append('text').attr('x',(x(first)+x(last))/2).attr('y',223).attr('text-anchor','middle').attr('class','ax').text(({wildfire:'Wildfire',heat:'Heat',flood:'Flood',water:'Water'})[type])
+      svg.append('circle').attr('cx',x(last)).attr('cy',y(bars[last].count)).attr('r',4).attr('fill',TYPE[type].color).attr('stroke','white').attr('pointer-events','none')
     }
   });
-
-  /* ---------- Maps ---------- */
-  const overviewMap = new GeoMap(document.getElementById('geo-overview'), 'overview', { interactive: true });
-  const worldEl = document.getElementById('geo-world');
-  new GeoMap(worldEl, () => worldEl.clientWidth < 700 ? 'worldNarrow' : 'world');
-  new GeoMap(document.getElementById('geo-mini'), 'mini');
-  document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => {
-    const z = b.dataset.zoom;
-    if (z === 'reset') overviewMap.reset();
-    else overviewMap.setZoom(overviewMap.zoom * (z === 'in' ? 1.5 : 1 / 1.5));
-  }));
-
-  /* ---------- view switching ---------- */
-  const views = [...document.querySelectorAll('.view')];
-  const links = [...document.querySelectorAll('.nav a[data-view]')];
-  const show = () => {
-    let id = (location.hash || '#overview').slice(1);
-    if (!views.some(v => v.dataset.view === id)) id = 'overview';
-    views.forEach(v => v.classList.toggle('on', v.dataset.view === id));
-    links.forEach(a => a.classList.toggle('active', a.dataset.view === id));
-  };
-  addEventListener('hashchange', show);
-  show();
+  window.redrawCharts=()=>{hideTip(); refresh.forEach(run=>run());};
 })();

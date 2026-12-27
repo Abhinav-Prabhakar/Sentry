@@ -46,15 +46,8 @@ window.MAP_CONFIG = {
     }
   ],
 
-  // Numbered asset markers
-  markers: [
-    { n: 1, lat: 50.5, lon: 15, region: 'europe' },
-    { n: 2, lat: 62, lon: 95 },
-    { n: 3, lat: 64, lon: 150 },
-    { n: 4, lat: 24, lon: 45 },
-    { n: 5, lat: 22, lon: 27, region: 'africa' },
-    { n: 6, lat: 38, lon: 104, region: 'eastAsia' }
-  ],
+  // Populated from the filtered register.
+  markers: [],
 
   // Named views: longitude span fitted to the width, centred on `lat`
   views: {

@@ -1,22 +1,48 @@
-# Environmental Risk Dashboard
+# Sentry
 
-Recreation of the Juice Lab analytics dashboard: the app screen only, fully responsive, with a live map and data-driven charts. Open `index.html` in a browser; there is no build step and nothing loads from a CDN except Google Fonts.
+A browser-local environmental risk dashboard based on the Juice Lab mockups. Open [index.html](index.html) directly. Fonts, maps, textures, scripts and illustrations ship with the app. There is no build or account setup.
 
-## Changing what's shown
+![Overview](docs/overview.png)
 
-| What | Where |
-| --- | --- |
-| Map colours, regions, raised regions, markers, terrain/texture strength, slab depth, projection, view extents | `data/map-config.js` |
-| Chart data (KPI sparklines, risk exposure, trend series, distribution, score) | `data/dashboard-data.js` |
-| Chart colours per risk level / type | top of `charts.js` (`LEVEL`, `TYPE`) |
+[World map](docs/map.png) · [Asset register](docs/assets.png) · [Intelligence](docs/intelligence.png) · [Implementation plan](PLAN.md) · [Delivery log](PROGRESS.md)
 
-Regions list countries by ISO 3166-1 numeric id (as used by world-atlas) or by name. Set `raised: true` to lift a region off the map with its own shadow and glow.
+## Start a portfolio
 
-## How it works
+1. Explore the labeled demo with 40 assets across 10 locations. Scores and histories are simulated. Sentry has no live environmental feed.
+2. Open **Portfolio data** from the database icon or through the avatar and **Settings**. Choose **Start empty** for manual entry or import a CSV. Adding records directly to the demo keeps the demo label.
+3. Set the alert threshold in **Settings**. The preview counts assets at or above the threshold. Review or reopen alerts in the inbox. A change in score or risk type clears the review.
+4. Use **Backup** to save all records, history, review states and threshold as JSON. Restoring or importing replaces the whole portfolio after confirmation. CSV export includes the current filtered records and their latest scores only.
 
-- `map.js` draws each map on a canvas: Natural Earth 1:50m country shapes (world-atlas) in a Miller projection, coloured from the config, with real terrain from a Natural Earth shaded-relief texture blended in. Markers are positioned from lat/lon. The overview map zooms (+/−, reset) and pans by dragging. Everything redraws on resize.
-- `charts.js` renders every chart with D3 from the data file, with real scales and hover tooltips, and redraws when its container changes size.
-- `styles.css` is a fluid grid that matches the mockups at 1800px and reflows at 1500, 1400, 1100 and 760px (phone layout with a bottom tab bar).
+Browser storage is local to your browser profile and origin. File storage can vary by browser and file path. For a consistent origin, run `python3 -m http.server 8080 --bind 127.0.0.1` in this folder and open [localhost](http://127.0.0.1:8080). Back up before changing location, switching browsers or clearing site data. Avoid editing the same portfolio in multiple tabs. Storage is unencrypted and limited by the browser. A warning appears if saving fails.
+
+## Read the dashboard
+
+- Press **/** to search by name, ID, region or risk type. The region, asset and risk selectors narrow the current scope. The period changes historical charts. Headline scores always show the latest readings.
+- The score is the rounded, equal-weight average of available readings. Each asset carries its most recent score forward from the first recorded date. Saving twice on the same UTC day updates that day's score. Changing an asset's metadata applies to its whole history.
+- Low covers 0–34, Moderate 35–64, High 65–84 and Critical 85–100. High-risk totals include Critical. The alert tile shows open alerts. Its historical bars count scores meeting the current threshold before review.
+- Each exposure column estimates one day's distribution using 22 dots. The trend line shows the average score and bars show the percentage at high or critical risk. Open **Intelligence** for exact daily counts.
+- Map pin numbers count assets at identical coordinates. Pin centers show the location's mean risk level. Terrain colors are regional artwork from the reference, independent of scores. Zoom in to pan. Use **Locate** in asset details to isolate a location.
+- **Share** opens the system share sheet or copies a text summary. **Reports** supports browser printing and Save as PDF where available.
+
+## Import a CSV
+
+Download the template in **Portfolio data**. Use the following headers and one row per asset per UTC date. Repeat an ID for historical readings with the same name, region, coordinates and hazard.
+
+```csv
+ID,Asset,Region,Latitude,Longitude,Risk,Score,Date
+A1,Station,Europe,50,14,heat,62,2025-01-01
+A1,Station,Europe,50,14,heat,68,2025-01-02
+```
+
+IDs allow letters A–Z, digits, underscores and hyphens. IDs, names and regions have a 60-character limit. Use decimal degrees, one of wildfire, heat, flood or water, an integer score from 0 through 100 and a valid date no later than today. Import supports up to 2,000 assets and files up to 50 MB. Browser storage can fill earlier. Retain the original file and keep backups.
+
+## Development
+
+- `data/dashboard-data.js` contains the demo generator, validation, CSV parsing, history and score aggregation.
+- `workspace.js` connects navigation, data, dialogs, storage and export. `visuals.js` draws the landscape prints, traces, archive and threshold chart.
+- `charts.js` renders responsive D3 charts. `map.js` draws projected terrain and markers. Regional colors and terrain settings are in `data/map-config.js`.
+- `styles.css` contains the reference styles. `workspace.css` adds controls, layouts, motion and print rules.
+- Run `node --test tests/portfolio.cjs` for model tests. With Playwright installed and Google Chrome available, run `node tests/workflow.cjs` from the repository root. It uses an isolated browser context.
 
 ## Files
 
@@ -26,3 +52,4 @@ Regions list countries by ISO 3166-1 numeric id (as used by world-atlas) or by n
 - `assets/crumple.jpg` — a generated, tileable "crumpled clay" texture layered over the real terrain for the stylised 3D look (strength set in the config).
 - `assets/` also holds the avatar, globe icon and insight orb cut from the mockups.
 - `mockups/` — the reference shots.
+- Inter and Instrument Serif are bundled as Latin WOFF2 files from Fontsource. See the SIL Open Font Licenses in `vendor/`.

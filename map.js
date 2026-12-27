@@ -60,6 +60,12 @@
 
     projection(w, h) {
       const v = this.view;
+      if(this.fitPoints?.length){
+        const pts=this.fitPoints.map(m=>millerRaw(m.lon*RAD,m.lat*RAD))
+        const [left,right]=d3.extent(pts,p=>p[0]), [bottom,top]=d3.extent(pts,p=>p[1])
+        const scale=Math.min(w/(100*RAD),w*.72/(right-left),h*.62/(top-bottom))*this.zoom
+        return d3.geoProjection(millerRaw).scale(scale).translate([w/2-(left+right)*scale/2+this.pan[0],h/2+(bottom+top)*scale/2+this.pan[1]])
+      }
       const span = (v.lon[1] - v.lon[0]) * RAD;
       const s = (w / span) * this.zoom;
       const lonC = (v.lon[0] + v.lon[1]) / 2 * RAD;
@@ -73,8 +79,8 @@
       this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); });
     }
 
-    setZoom(k) { this.zoom = Math.max(1, Math.min(6, k)); if (this.zoom === 1) this.pan = [0, 0]; this.schedule(); }
-    reset() { this.zoom = 1; this.pan = [0, 0]; this.schedule(); }
+    setZoom(k) { this.zoom = Math.max(1, Math.min(6, k)); this.el.style.touchAction=this.zoom===1?"pan-y":"none"; if (this.zoom === 1) this.pan = [0, 0]; this.schedule(); }
+    reset() { this.setZoom(1); }
 
     enableDrag() {
       let start = null;
@@ -272,9 +278,13 @@
         for (const m of cfg.markers) {
           const [x, y] = proj([m.lon, m.lat]);
           if (x < 0 || y < 0 || x > w || y > h) continue;
-          const el = document.createElement('div');
+          const el = document.createElement('button');
           el.className = 'geo-marker';
-          el.style.transform = `translate(${x}px,${y}px)`;
+          el.title = m.label;
+          el.setAttribute('aria-label',m.label);
+          el.dataset.pin = m.index;
+          el.style.setProperty('--pin',m.color);
+          el.style.left=x+'px'; el.style.top=y+'px';
           el.innerHTML = `<i></i><b>${m.n}</b>`;
           L.append(el);
         }

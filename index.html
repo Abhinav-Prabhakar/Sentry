@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Environmental Risk</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Instrument+Serif&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="workspace.css">
+<link rel="icon" href="assets/globe.png">
 </head>
 <body>
 <div class="app">
@@ -33,13 +32,8 @@
   <header class="topbar">
     <svg class="logo logo-sm" viewBox="0 0 50 50"><use href="#logo"/></svg>
     <span class="gap-a"></span>
-    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11.5" cy="11.5" r="9"/><path d="m22 22-2-2"/></svg><span>Search</span></label>
-    <div class="filters">
-      <button class="dd dark">All Regions<svg viewBox="0 0 12 12"><path d="m2.5 4.3 3.5 3.5 3.5-3.5"/></svg></button>
-      <button class="dd">All Assets<svg viewBox="0 0 12 12"><path d="m2.5 4.3 3.5 3.5 3.5-3.5"/></svg></button>
-      <button class="dd muted">All Risk Type<svg viewBox="0 0 12 12"><path d="m2.5 4.3 3.5 3.5 3.5-3.5"/></svg></button>
-      <button class="dd muted">Last 30 Days<svg viewBox="0 0 12 12"><path d="m2.5 4.3 3.5 3.5 3.5-3.5"/></svg></button>
-    </div>
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11.5" cy="11.5" r="9"/><path d="m22 22-2-2"/></svg><input type="search" placeholder="Search assets or regions" aria-label="Search assets or regions"><kbd>/</kbd></label>
+    <div class="filters"></div>
     <span class="gap-b"></span>
     <button class="bell" aria-label="Notifications"><svg viewBox="0 0 24 24"><use href="#i-bell"/></svg><i></i></button>
     <img class="avatar" src="assets/avatar.png" alt="Profile">
@@ -54,7 +48,7 @@
       <div class="pagehead">
         <div>
           <h1 class="title">Environmental Risk Overview</h1>
-          <p class="subtitle">Monitor environmental exposure across your global assets, operations.</p>
+          <p class="subtitle"></p>
         </div>
         <div class="actions">
           <button class="btn share">Share<svg viewBox="0 0 24 24"><use href="#i-share"/></svg></button>
@@ -65,9 +59,9 @@
       <div class="grid kpis">
         <article class="card kcard score-card">
           <h3 class="ct">Portfolio Risk Score</h3>
-          <div class="score"><b>72</b>/100</div>
-          <div class="red15">High Risk</div>
-          <div class="delta"><svg viewBox="0 0 16 16"><path d="M8 1.2v2.6c0 1.4-3.6 1.6-3.6 3.4S11.6 8.8 11.6 10.6 8 12.4 8 13.8v1"/><path d="M5.6 3 8 1 10.4 3"/></svg><em>8.4%</em> vs. previous period</div>
+          <div class="score"><b></b>/100</div>
+          <div class="red15"></div>
+          <div class="delta"></div>
           <div class="gauge" id="gauge"></div>
         </article>
 
@@ -75,8 +69,8 @@
           <h3 class="ct">High-Risk Assets</h3>
           <div class="kicon y"><svg viewBox="0 0 24 24"><use href="#i-bell-fill"/></svg></div>
           <div class="kbody">
-            <div class="kchart"><div class="pct">75<small>%</small></div><div class="spark"></div></div>
-            <div class="klabel"><div class="kv">18 High</div><div class="km">This month</div></div>
+            <div class="kchart"><div class="pct"></div><div class="spark"></div></div>
+            <div class="klabel"><div class="kv"></div><div class="km"></div></div>
           </div>
         </article>
 
@@ -84,8 +78,8 @@
           <h3 class="ct">Active Alerts</h3>
           <div class="kicon r"><svg viewBox="0 0 24 24"><use href="#i-bell-fill"/></svg></div>
           <div class="kbody">
-            <div class="kchart"><div class="pct">75<small>%</small></div><div class="spark"></div></div>
-            <div class="klabel"><div class="kv">3 Critical</div><div class="km">This month</div></div>
+            <div class="kchart"><div class="pct"></div><div class="spark"></div></div>
+            <div class="klabel"><div class="kv"></div><div class="km"></div></div>
           </div>
         </article>
 
@@ -93,8 +87,8 @@
           <h3 class="ct">Monitored Assets</h3>
           <div class="kicon g"><img src="assets/globe.png" alt=""></div>
           <div class="kbody">
-            <div class="kchart"><div class="pct">60<small>%</small></div><div class="spark"></div></div>
-            <div class="klabel"><div class="kv">42 Regions</div><div class="km">This month</div></div>
+            <div class="kchart"><div class="pct"></div><div class="spark"></div></div>
+            <div class="klabel"><div class="kv"></div><div class="km"></div></div>
           </div>
         </article>
       </div>
@@ -103,16 +97,12 @@
         <article class="card mapcard">
           <h3 class="ct">Environmental Risk Map</h3>
           <div class="mapbox">
-            <div class="geo" id="geo-overview" role="img" aria-label="Environmental risk map"></div>
+            <div class="geo" id="geo-overview" role="group" aria-label="Environmental risk map"></div>
             <div class="mapctl">
               <div class="zoom"><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button></div>
               <button class="locate" data-zoom="reset" aria-label="Reset view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
             </div>
             <div class="chips legend-map">
-              <div class="chip"><i style="background:#22a95e"></i>Low<s>18%</s><u class="up g">↑</u></div>
-              <div class="chip"><i style="background:#f6a609"></i>Moderate<s>50%</s><u class="up o">↑</u></div>
-              <div class="chip"><i style="background:#e8243c"></i>High<s>80%</s><u class="up r">↓</u></div>
-              <div class="chip"><i style="background:#c2185b"></i>Critical<s>60%</s><u class="up g">↑</u></div>
             </div>
           </div>
         </article>
@@ -129,53 +119,27 @@
         </article>
 
         <article class="card trendcard">
-          <div class="chead"><h3 class="ct">Portfolio Risk Trend</h3><button class="pill">12 months<svg viewBox="0 0 12 12"><path d="m2.5 4.3 3.5 3.5 3.5-3.5"/></svg></button></div>
+          <div class="chead"><h3 class="ct">Portfolio Risk Trend</h3><button class="pill">Period<svg viewBox="0 0 12 12"><path d="m2.5 4.3 3.5 3.5 3.5-3.5"/></svg></button></div>
           <div id="trend2" class="chart chart-trend2"></div>
           <div class="insight">
-            <p class="ins1">Risk exposure increased 12.6% over 90 days.</p>
-            <p class="ins2">Flood and heat exposure drive most of the increase.</p>
+            <p class="ins1"></p>
+            <p class="ins2"></p>
           </div>
         </article>
       </div>
 
       <div class="grid row3">
         <article class="card regions">
-          <div class="chead"><h3 class="ct">Top Risk Regions</h3><a class="link">View Details<svg viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
+          <div class="chead"><h3 class="ct">Priority Assets</h3><a class="link">View Details<svg viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
           <ul class="rows">
-            <li class="row">
-              <div class="ic" style="background:#fdeaea;color:#e8302f"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg></div>
-              <div class="rtext"><div class="rt">Flood Risk Increased</div><div class="rs">Asset #2841 • Southeast Asia</div></div>
-              <div class="tag" style="background:#fde7e7;color:#df3b3b">Medium - High</div>
-              <div class="ago"><i></i>12 min ago</div>
-            </li>
-            <li class="row">
-              <div class="ic" style="background:#e5f5eb;color:#1f9e55"><svg viewBox="0 0 24 24"><use href="#i-heat"/></svg></div>
-              <div class="rtext"><div class="rt">Extreme Heat Detected</div><div class="rs">Southern Europe</div></div>
-              <div class="tag" style="background:#e6f6ec;color:#22a35a">+4.2’C Anomaly</div>
-              <div class="ago"><i></i>12 min ago</div>
-            </li>
-            <li class="row">
-              <div class="ic" style="background:#e1f6f8;color:#16b6c4"><svg viewBox="0 0 24 24"><use href="#i-drop"/></svg></div>
-              <div class="rtext"><div class="rt">Water Stress Increasing</div><div class="rs">Northern Africa</div></div>
-              <div class="tag" style="background:#e3f7f8;color:#1dbfcb">+18%6 Exposure</div>
-              <div class="ago"><i></i>12 min ago</div>
-            </li>
-            <li class="row">
-              <div class="ic" style="background:#fdeee4;color:#f0702a"><svg viewBox="0 0 24 24"><use href="#i-fire"/></svg></div>
-              <div class="rtext"><div class="rt">Wildfire Exposure Detected</div><div class="rs">California Portfolio</div></div>
-              <div class="tag" style="background:#fff0e3;color:#f2832f">12 Assets Affected</div>
-              <div class="ago"><i></i>12 min ago</div>
-            </li>
           </ul>
         </article>
 
         <article class="card intel">
           <div class="chead"><h3 class="ct">Intelligence Insight</h3><a class="link">View Intelligence<svg viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
-          <p class="insub">Flood risk increased across 14 Southeast Asia assets.</p>
+          <p class="insub"></p>
           <div class="intel-body">
             <div class="intel-stats">
-              <div class="istat"><div class="bigic" style="background:#e3f4ea;color:#21a35b"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg></div><div><div class="big g">95%</div><div class="bigl">Confidence</div></div></div>
-              <div class="istat"><div class="bigic" style="background:#fde8e8;color:#ef2b2b"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg></div><div><div class="big r">High</div><div class="bigl">Potential Impact</div></div></div>
             </div>
             <img class="orb" src="assets/insight-orb.png" alt="">
           </div>
@@ -190,7 +154,7 @@
       <div class="pagehead">
         <div>
           <h1 class="title title-map">World Risk Map</h1>
-          <p class="subtitle">Explore environmental risks across your global assets and operations.</p>
+          <p class="subtitle"></p>
         </div>
         <div class="actions">
           <button class="btn share">Share<svg viewBox="0 0 24 24"><use href="#i-share"/></svg></button>
@@ -200,17 +164,14 @@
 
       <div class="worldwrap">
         <div class="world" id="world">
-          <div class="geo" id="geo-world" role="img" aria-label="World risk map"></div>
-          <div class="egypt" id="egypt">
+          <div class="geo" id="geo-world" role="group" aria-label="World risk map"></div>
+          <div class="egypt" id="site" hidden>
             <div class="popup">
               <div class="phead">
-                <div class="pname">Egypt Operations</div>
-                <div class="pscorebox"><div class="pors">Overall Risk Score</div><div class="pscore"><b>85</b>/100</div></div>
+                <div class="pname"></div>
+                <div class="pscorebox"><div class="pors">Overall Risk Score</div><div class="pscore"><b></b>/100</div></div>
               </div>
               <div class="pcols">
-                <div class="pcol"><span><i class="pd r"></i>High Risk</span><em>Egypt Operations</em></div>
-                <div class="pcol"><span><i class="pd t"></i>Primary Risk</span><em>Water Stress</em></div>
-                <div class="pcol"><span><svg viewBox="0 0 24 24"><path d="m2 17 6-6 4 4 9-9M15 6h6v6"/></svg>Increasing</span><em>Trend 3 month</em></div>
               </div>
               <div class="geo minimap" id="geo-mini"></div>
             </div>
@@ -221,14 +182,14 @@
 
       <div class="grid mapcards">
         <article class="card dist">
-          <div class="chead"><h3 class="ct">Risk Type Distribution</h3><button class="circbtn" aria-label="Open"><svg viewBox="0 0 24 24"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg></button></div>
+          <div class="chead"><h3 class="ct">Risk by Type</h3><button class="circbtn" aria-label="Open intelligence"><svg viewBox="0 0 24 24"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg></button></div>
           <div class="dist-top">
-            <div class="total"><div class="tlabel">Total Assets Monitored</div><div class="tnum">1248</div></div>
+            <div class="total"><div class="tlabel">Monitored assets</div><div class="tnum"></div></div>
             <div class="stats">
-              <div class="stat"><span><svg viewBox="0 0 24 24" style="color:#f4a612"><use href="#i-fire"/></svg>32% (398)</span><em>Wildfire Exposure</em></div>
-              <div class="stat"><span><svg viewBox="0 0 24 24" style="color:#ea2f2f"><use href="#i-alert-tri"/></svg>32% (398)</span><em>Flood Risk Increased</em></div>
-              <div class="stat"><span><svg viewBox="0 0 24 24" style="color:#18bccb"><use href="#i-drop"/></svg>32% (398)</span><em>Water Stress Increasing</em></div>
-              <div class="stat"><span><svg viewBox="0 0 24 24" style="color:#22a35a"><use href="#i-heat"/></svg>32% (398)</span><em>Extreme Heat Detected</em></div>
+              <div class="stat"><span></span><em></em></div>
+              <div class="stat"><span></span><em></em></div>
+              <div class="stat"><span></span><em></em></div>
+              <div class="stat"><span></span><em></em></div>
             </div>
           </div>
           <div id="dist" class="chart chart-dist"></div>
@@ -238,24 +199,18 @@
           <div class="chead"><h3 class="ct">Top Risk Regions</h3><a class="link">View Details</a></div>
           <div class="thead"><span>Region</span><span>Average Risk Score</span></div>
           <ul class="trows">
-            <li class="tr"><span>Middle East</span><b class="hi">High</b><em>65<small>/100</small></em></li>
-            <li class="tr"><span>South Asia</span><b class="hi">High</b><em>78<small>/100</small></em></li>
-            <li class="tr"><span>Southeast Asia</span><b class="hi">High</b><em>80<small>/100</small></em></li>
-            <li class="tr"><span>North America</span><b class="mo">Moderate</b><em>35<small>/100</small></em></li>
-            <li class="tr"><span>South America</span><b class="mo">Moderate</b><em>40<small>/100</small></em></li>
           </ul>
         </article>
 
         <article class="card trend1card">
-          <div class="chead"><h3 class="ct">Risk Trend (All Assets)</h3><button class="pill">12 months<svg viewBox="0 0 12 12"><path d="m2.5 4.3 3.5 3.5 3.5-3.5"/></svg></button></div>
+          <div class="chead"><h3 class="ct">Risk Trend</h3><button class="pill">Period<svg viewBox="0 0 12 12"><path d="m2.5 4.3 3.5 3.5 3.5-3.5"/></svg></button></div>
           <div id="trend1" class="chart chart-trend1"></div>
           <div class="foots">
-            <div class="foot"><i></i>Risk exposure increased<b>80%<svg viewBox="0 0 12 12"><path d="M6 10.5V2M2.8 5 6 1.8 9.2 5"/></svg></b></div>
-            <div class="foot"><i></i>Average Risk Score<b>68/100<svg viewBox="0 0 12 12"><path d="M6 10.5V2M2.8 5 6 1.8 9.2 5"/></svg></b></div>
           </div>
         </article>
       </div>
     </section>
+  <section class="view" id="workspace"></section>
   </main>
 </div>
 
@@ -297,5 +252,8 @@
 <script src="data/dashboard-data.js"></script>
 <script src="map.js"></script>
 <script src="charts.js"></script>
+<dialog aria-labelledby="modal-title"></dialog><div id="toast" role="status"></div>
+<script src="visuals.js"></script>
+<script src="workspace.js"></script>
 </body>
 </html>
