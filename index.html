@@ -6,6 +6,7 @@
 <title>Environmental Risk</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="instruments.css">
 <link rel="icon" href="assets/globe.png">
 </head>
 <body>
@@ -33,7 +34,8 @@
     <svg class="logo logo-sm" viewBox="0 0 50 50"><use href="#logo"/></svg>
     <span class="gap-a"></span>
     <label class="search"><svg viewBox="0 0 24 24"><circle cx="11.5" cy="11.5" r="9"/><path d="m22 22-2-2"/></svg><input type="search" placeholder="Search assets or regions" aria-label="Search assets or regions"><kbd>/</kbd></label>
-    <div class="filters"></div>
+    <button class="filter-toggle" data-do="filters" aria-expanded="false" aria-controls="scope" aria-label="Filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 7h5m6 0h7M3 17h8m6 0h4"/><circle cx="11" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg></button>
+    <div id="scope" class="filters"></div>
     <span class="gap-b"></span>
     <button class="bell" aria-label="Notifications"><svg viewBox="0 0 24 24"><use href="#i-bell"/></svg><i></i></button>
     <img class="avatar" src="assets/avatar.png" alt="Profile">
@@ -136,7 +138,7 @@
         </article>
 
         <article class="card intel">
-          <div class="chead"><h3 class="ct">Intelligence Insight</h3><a class="link">View Intelligence<svg viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
+          <div class="chead"><h3 class="ct">Portfolio insight</h3><a class="link">View Intelligence<svg viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
           <p class="insub"></p>
           <div class="intel-body">
             <div class="intel-stats">
@@ -162,6 +164,7 @@
         </div>
       </div>
 
+      <div class="layer-bar"><div class="segments" aria-label="Map layer"><button class="chosen" data-do="layer/sites" aria-pressed="true">Sites</button><button data-do="layer/density" aria-pressed="false">Asset density</button></div><div class="layer-key"></div></div>
       <div class="worldwrap">
         <div class="world" id="world">
           <div class="geo" id="geo-world" role="group" aria-label="World risk map"></div>
@@ -254,6 +257,7 @@
 <script src="charts.js"></script>
 <dialog aria-labelledby="modal-title"></dialog><div id="toast" role="status"></div>
 <script src="visuals.js"></script>
+<script src="instruments.js"></script>
 <script src="workspace.js"></script>
 </body>
 </html>

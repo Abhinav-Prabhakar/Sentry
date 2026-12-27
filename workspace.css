@@ -267,16 +267,16 @@ select {
   white-space: nowrap;
 }
 .stat svg {
-  color: var(--red);
+  color: #0eabc3;
 }
 .stat:nth-child(1) svg {
   color: #f2b01e;
 }
 .stat:nth-child(3) svg {
-  color: #19bfcc;
+  color: #21a269;
 }
 .stat:nth-child(4) svg {
-  color: var(--green);
+  color: #e83557;
 }
 .panel,
 .tiles {
@@ -373,7 +373,6 @@ input::file-selector-button {
   box-shadow: 0 2px 4px #0001;
 }
 .tiles,
-.split,
 .pair {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -412,10 +411,6 @@ small,
 .tile:hover .landscape {
   transform: scale(1.05);
 }
-.split {
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  align-items: start;
-}
 .pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -431,29 +426,6 @@ small,
 }
 .alertline .row {
   border: 0;
-}
-.dial {
-  width: 164px;
-  aspect-ratio: 1;
-  margin: 32px auto;
-  background: conic-gradient(#21ac69 var(--p), #eee 0);
-  display: grid;
-  place-items: center;
-  border-radius: 100%;
-  outline: 2px dotted #ddd;
-  outline-offset: 7px;
-}
-.dial span {
-  width: 90%;
-  aspect-ratio: 1;
-  border-radius: 100%;
-  background: white;
-  display: grid;
-  place-items: center;
-  font-size: 32px;
-}
-.dial + p {
-  text-align: center;
 }
 .bar,
 .movement {
@@ -514,16 +486,6 @@ small,
 .reportrow b {
   font-weight: 500;
 }
-.key {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.key i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-}
 dialog {
   color: inherit;
   border: 0;
@@ -583,10 +545,6 @@ input {
   accent-color: #159757;
   max-width: 100%;
 }
-.check {
-  display: flex !important;
-  align-items: center;
-}
 #toast:not(:empty) {
   position: fixed;
   left: 50%;
@@ -636,10 +594,6 @@ dialog[open],
   }
 }
 @media (max-width: 1250px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
   .tile .chead {
     font-size: 16px;
   }

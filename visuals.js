@@ -7,6 +7,45 @@ const Art = (() => {
     water: ['#edfbf4', '#78d9ac', '#29ad95', '#166356'],
   };
   let serial = 0;
+  // Individual foregrounds keep the subject recognizable in a tiny crop.
+  function foreground(type, ink) {
+    const repeat = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
+    if (type === 'wildfire') {
+      return repeat(52, (i) => {
+        const x = i * 9,
+          h =
+            13 +
+            28 * (0.5 + 0.5 * Math.sin(i * 7.31)) * (0.66 + 0.34 * Math.cos(x * 0.038)) +
+            (i % 13 === 0 ? 18 : 0);
+        return `<g transform="translate(${x},146) scale(${h / 50})" fill="${ink}" opacity=".88"><path d="M-1 0v-9h-11l6-9h-4l6-10h-3l5-10h-2l4-13 5 13H2l6 10H5l6 10H7l6 9H2V0Z"/></g>`;
+      });
+    }
+    if (type === 'flood') {
+      return (
+        `<path fill="${ink}" opacity=".75" d="M0 112Q100 99 195 112T440 107V140H0Z"/>` +
+        repeat(
+          48,
+          (i) =>
+            `<path d="M${(i * 71) % 438} ${114 + ((i * 13.3) % 26)}h${5 + (i % 17)}" stroke="#ccf9ff" opacity="${0.14 + 0.08 * (i % 6)}" stroke-linecap="round"/>`,
+        ) +
+        `<g fill="${ink}"><path d="M80 109h205v3H80zM117 77h4v42h-4zM235 77h4v42h-4z"/><path d="M77 107Q100 98 119 81Q180 124 237 81Q261 102 288 107" stroke="${ink}" fill="none" stroke-width="2"/>${repeat(18, (i) => `<path d="M${125 + i * 6.2} 110v-${29 - 21 * Math.sin(((i + 1) * Math.PI) / 19)}" stroke="${ink}" stroke-width=".9"/>`)}</g>`
+      );
+    }
+    if (type === 'water') {
+      return (
+        `<path d="M232 85C110 93 275 98 194 106S105 120 234 140H344C145 111 218 123 234 105S140 93 232 85Z" fill="#cefff3" opacity=".85"/>
+      <path d="M215 95Q277 102 203 111T289 140" fill="none" stroke="white" stroke-width="1.3"/>` +
+        repeat(
+          3,
+          (i) =>
+            `<g fill="${ink}" transform="translate(${[88, 118, 360][i]},${[123, 125, 112][i]}) scale(${[1, 0.6, 0.82][i]})"><path d="M-2 0l1-13-10-10 12 7 9-8-8 12 1 12ZM-26-22Q-24-29-10-28Q-6-35 9-30Q19-32 25-23Q20-20 10-22Q2-18-8-22Z"/></g>`,
+        )
+      );
+    }
+    return `<g stroke="#fff4df" stroke-width="1.7" opacity=".77">${repeat(8, (i) => `<path d="M270 ${65 + i * 4}h80"/>`)}</g>
+    <path fill="${ink}" opacity=".78" d="M0 124L40 111 85 103 107 84 111 72 132 72 138 84 142 84 145 69 150 69 154 96 183 111 222 127 0 150Z"/><path fill="#ff906d" d="M107 84l4-12h8l-1 20-18 12zM142 84l3-15h3l1 19z"/>
+    <path d="M0 116Q87 104 179 126T440 114V140H0Z" fill="${ink}"/>`;
+  }
   function landscape(type) {
     const [sky, sun, mid, dark] = palettes[type],
       id = 'print' + serial++;
@@ -38,7 +77,7 @@ const Art = (() => {
       for (let k = 0; k < 3; k++)
         art += `<path d="${path}" transform="translate(0 ${k * 3})" stroke="white" opacity=".38" stroke-width=".7" fill="none"/>`;
     }
-    return art + `<path fill="url(#${id}p)" d="M0 0h440v140H0z"/></svg>`;
+    return art + foreground(type, dark) + `<path fill="url(#${id}p)" d="M0 0h440v140H0z"/></svg>`;
   }
   function spark(values, color = '#e0334f') {
     const x = d3

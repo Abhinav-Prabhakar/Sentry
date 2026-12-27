@@ -274,6 +274,18 @@
       L.textContent = '';
       // markers shrink with the map so they stay in proportion on small screens
       L.style.setProperty('--fit', Math.max(0.5, Math.min(1, w / 1100)).toFixed(3));
+      if (this.density && cfg.markers.length) {
+        // Kernel weights count assets at each location, independent of risk level.
+        const field = d3.contourDensity().size([w,h]).cellSize(3)
+          .bandwidth(Math.max(18,Math.min(60,w*.042)))
+          .x(m=>proj([m.lon,m.lat])[0]).y(m=>proj([m.lon,m.lat])[1])
+          .weight(m=>m.n).thresholds(13)(cfg.markers);
+        const overlay=d3.select(L).append('svg').attr('class','density-field').attr('viewBox',`0 0 ${w} ${h}`);
+        const palette=d3.interpolateRgbBasis(['#22bbc3','#4fdba9','#ffe070','#ff8747','#db164e']);
+        overlay.selectAll('path').data(field).join('path')
+          .attr('d',d3.geoPath()).attr('fill',(_,i)=>palette((i+1)/field.length))
+          .attr('fill-opacity',(_,i)=>.18+.68*i/field.length).attr('stroke','#ffffff90').attr('stroke-width',.7);
+      }
       if (v.markers !== false) {
         for (const m of cfg.markers) {
           const [x, y] = proj([m.lon, m.lat]);

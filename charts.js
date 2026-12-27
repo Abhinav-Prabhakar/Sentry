@@ -9,9 +9,9 @@
   const LEVEL = { low: '#1fac60', moderate: '#14c2cf', high: '#ea324d', critical: '#f6761f' };
   const TYPE = {
     wildfire: { color: '#f2b01e', label: 'Wildfire Exposure' },
-    flood: { color: '#e8344a', label: 'Flood Risk' },
-    water: { color: '#19bfcc', label: 'Water Stress' },
-    heat: { color: '#22a85d', label: 'Extreme Heat' }
+    flood: { color: '#0eabc3', label: 'Flood Risk' },
+    water: { color: '#21a269', label: 'Water Stress' },
+    heat: { color: '#e83557', label: 'Extreme Heat' }
   };
   const GRAY = '#d9d9d9';
   let uid = 0;
@@ -102,8 +102,12 @@
     const x = d3.scalePoint().domain(cols.map(c => c.week)).range([padL, W - padR]);
     const r = Math.min(3.45, x.step() * .24);
     const svg = root.append('svg').attr('width', W).attr('height', H);
-    const col = svg.selectAll('g').data(cols).join('g').attr('transform', c => `translate(${x(c.week)},0)`);
-    col.append('rect').attr('x', -x.step() / 2).attr('width', x.step()).attr('y', bottom - rows * rowGap).attr('height', rows * rowGap + 8).attr('fill', 'transparent');
+    const col = svg.selectAll('g').data(cols).join('g')
+      .attr('role','button').attr('tabindex',0)
+      .attr('aria-label',c=>c.week+', '+c.high+' high or critical')
+      .attr('data-do',c=>'reading/'+DATA.portfolioTrend.dates.indexOf(c.week))
+      .on('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.currentTarget.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}).attr('transform', c => `translate(${x(c.week)},0)`);
+    col.append('rect').attr('x', -Math.min(16,x.step()/2)).attr('width',Math.min(32,x.step())).attr('y', bottom - rows * rowGap).attr('height', rows * rowGap + 8).attr('fill', 'transparent');
     col.selectAll('circle').data(c => d3.range(c.assets).map(i => ({ i, c }))).join('circle')
       .attr('cy', d => bottom - d.i * rowGap).attr('r', r)
       .attr('fill', d => LEVEL[d.c.levels[d.i]] || GRAY);

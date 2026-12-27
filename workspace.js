@@ -107,7 +107,7 @@
     el.onkeydown = (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        el.click();
+        el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       }
     };
   }
@@ -128,6 +128,23 @@
     new GeoMap($('#geo-world'), 'world', { interactive: true }),
     new GeoMap($('#geo-mini'), 'mini'),
   ];
+  function layerKey() {
+    const density = maps[1].density;
+    $('#geo-world').classList.toggle('density', !!density);
+    all('.layer-bar button').forEach((b) => {
+      const on = b.dataset.do === 'layer/' + (density ? 'density' : 'sites');
+      b.classList.toggle('chosen', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    $('.layer-key').innerHTML = density
+      ? '<span>Sparse</span><i class="density-scale"></i><span>Dense</span>'
+      : Object.entries(colors)
+          .map(([l, c]) => action('level/' + l, `<i style="background:${c}"></i>${l}`, 'chip'))
+          .join('');
+    $('#view-map .subtitle').textContent = density
+      ? 'Relative concentration of assets in this view.'
+      : 'Select a site to inspect its assets and risk score.';
+  }
   function updateMaps() {
     groups = Array.from(d3.group(items, (a) => [a.lat, a.lon].join(',')).values());
     MAP_CONFIG.markers = groups.map((g, index) => ({
@@ -198,7 +215,7 @@
     $('.legend-map').innerHTML = Object.entries(colors)
       .map(
         ([l, c]) =>
-          `<div class="chip"><i style="background:${c}"></i>${l}<s>${items.filter((a) => level(score(a)) === l).length}</s></div>`,
+          `<button data-do="level/${l}" class="chip"><i style="background:${c}"></i>${l}<s>${items.filter((a) => level(score(a)) === l).length}</s></button>`,
       )
       .join('');
     $('.ins1').textContent =
@@ -206,6 +223,9 @@
         ? `Risk score ${rows[0].mean} → ${v} over ${rows.length} days`
         : 'First portfolio reading';
     $('.ins2').textContent = 'Line · mean score    /    Bars · % high or critical';
+    $('.legend-exp').innerHTML = Object.entries(colors)
+      .map(([l, c]) => action('level/' + l, `<i style="background:${c}"></i>${l}`, 'chip'))
+      .join('');
     $('.rows').innerHTML = items
       .slice(0, 4)
       .map((a) => `<li>${assetRow(a)}</li>`)
@@ -247,14 +267,22 @@
       `<div class="foot"><i></i>Mean score<b>${v}/100</b></div><div class="foot">High or critical<b>${Math.round((high * 100) / n)}%</b></div>`;
     all('.pill').forEach((b) => (b.textContent = f.days + ' days ⌄'));
     updateMaps();
+    layerKey();
     redrawCharts();
+  }
+  function traceValues(a) {
+    const since = day(1 - Number(f.days));
+    let start = a.history.findIndex((p) => p[0] >= since);
+    if (start < 0) return [score(a)];
+    if (start > 0 && a.history[start][0] !== since) start--;
+    return a.history.slice(start).map((p) => p[1]);
   }
   function assetRow(a) {
     const l = level(score(a)),
       c = colors[l];
     return action(
       'asset/' + a.id,
-      `<span class="ic" style="color:${c};background:${c}15">${icon(icons[a.type])}</span><span class="rtext"><span class="rt">${esc(a.name)}</span><span class="rs">${esc(a.region)} · ${types[a.type]}</span></span><span class="tag" style="color:color-mix(in srgb,${c},black 28%);background:${c}15">${l}</span><span class="ago">${score(a)} / 100 ↗</span>`,
+      `<span class="ic" style="color:${c};background:${c}15">${icon(icons[a.type])}</span><span class="rtext"><span class="rt">${esc(a.name)}</span><span class="rs">${esc(a.region)} · ${types[a.type]}</span></span>${spark(traceValues(a), tones[a.type])}<span class="tag" style="color:color-mix(in srgb,${c},black 28%);background:${c}15">${l}</span><span class="ago">${score(a)} / 100 ↗</span>`,
       'row',
     );
   }
@@ -309,8 +337,52 @@
         : `<div class="pager"><span>${start + 1}–${Math.min(start + size, list.length)} of ${list.length}</span><button data-do="prev" aria-label="Previous page" ${page ? '' : 'disabled'}>←</button><button data-do="next" aria-label="Next page" ${start + size >= list.length ? 'disabled' : ''}>→</button></div>`)
     );
   }
+  const tones = { wildfire: '#f3a319', flood: '#0eabc3', water: '#21a269', heat: '#e83557' };
+  function seriesKey(label, color, number) {
+    return `<span class="series-key"><i style="background:${color}"></i>${label}<b>${number}</b></span>`;
+  }
+  function breakdown(records, byLevel = false) {
+    const parts = Object.entries(byLevel ? colors : tones).map(([k, color]) => ({
+      color,
+      label: byLevel ? k : types[k],
+      value: records.filter((a) => (byLevel ? level(score(a)) === k : a.type === k)).length,
+    }));
+    return `<div class="wheel">${Instruments.dial(parts, records.length, byLevel ? 'assets' : 'open alerts')}<div>${parts.map((p) => seriesKey(p.label, p.color, p.value)).join('')}</div></div>`;
+  }
+  function rank(r, g, i) {
+    const v = average(g);
+    return action(
+      'region/' + i,
+      `<span>${esc(r)}</span><i style="--length:${v}%;--tone:${colors[level(v)]}"></i><b>${v}</b>`,
+      'rank',
+    );
+  }
+  function footprint(records) {
+    const sites = d3.group(records, (a) => a.lat + ',' + a.lon);
+    return panel(
+      'Site coverage',
+      `<button class="planet" data-do="${view === 'data' ? 'whole-map' : 'map'}" aria-label="Explore locations on map"><canvas id="globe"></canvas></button>
+ <div class="orbit-stats">${[
+   [sites.size, 'Sites'],
+   [new Set(records.map((a) => a.region)).size, 'Regions'],
+   [records.length, 'Assets'],
+ ]
+   .map(([v, k]) => `<span><b>${v}</b>${k}</span>`)
+   .join('')}</div>`,
+      action(view === 'data' ? 'whole-map' : 'map', 'World map ↗', 'link'),
+    );
+  }
+  function drawGlobe() {
+    const canvas = $('#globe');
+    if (!canvas) return;
+    const records = view === 'data' ? db.assets : items;
+    const center = records.length
+      ? d3.geoCentroid({ type: 'MultiPoint', coordinates: records.map((a) => [a.lon, a.lat]) })
+      : [20, 20];
+    Instruments.globe(canvas, records, center.every(Number.isFinite) ? center : [20, 20], colors);
+  }
   function assetsView() {
-    let list = items.filter((a) => !highOnly || score(a) >= 65);
+    const list = items.filter((a) => !highOnly || score(a) >= 65);
     if (sort === 'Name') list.sort((a, b) => a.name.localeCompare(b.name));
     return (
       header(
@@ -319,22 +391,61 @@
         action('add', '＋ Add asset', 'solid'),
       ) +
       tiles() +
+      '<div class="duo"><div>' +
       panel(
         highOnly ? 'High & critical' : 'Asset register',
         (highOnly ? action('all', 'Show all') : '') +
           (paginate(list, assetRow) || empty('No assets in this range.')),
         segments(['Risk', 'Name'], sort, 'sort'),
-      )
+      ) +
+      '</div><div>' +
+      footprint(items) +
+      panel(
+        'Regional risk',
+        regions
+          .slice(0, 5)
+          .map(([r, g], i) => rank(r, g, i))
+          .join(''),
+        action('insights', 'See all ↗', 'link'),
+      ) +
+      '</div></div>'
     );
   }
   function alertView() {
-    const list = alerts.filter((a) => a.ack === (tab === 'Reviewed'));
-    const pct = alerts.length
-      ? Math.round((100 * alerts.filter((a) => a.ack).length) / alerts.length)
-      : 100;
+    const list = alerts.filter((a) => a.ack === (tab === 'Reviewed')),
+      open = alerts.filter((a) => !a.ack),
+      reviewed = alerts.length - open.length;
+    const pct = alerts.length ? Math.round((100 * reviewed) / alerts.length) : 0;
+    const primary = open[0];
+    const trend = rows.map((r) => r.alerts);
+    const stamp = primary
+      ? action(
+          'asset/' + primary.id,
+          `<span class="chead">Highest open score <span>↗</span></span><strong>${score(primary)}</strong><small>${esc(primary.name)}</small>${landscape(primary.type)}`,
+          'card tile feature',
+        )
+      : `<article class="card feature clear"><div>Inbox clear</div>${landscape('water')}</article>`;
     return (
-      header('Alert inbox', 'Scores of ' + db.threshold + ' or higher', action('settings', 'Threshold ↗')) +
-      `<div class="split"><div>` +
+      header(
+        'Alert inbox',
+        'Threshold · ' + db.threshold + '/100',
+        action('settings', 'Adjust threshold ↗'),
+      ) +
+      '<div class="alert-lead">' +
+      panel(
+        'At or above threshold',
+        Instruments.plot(
+          rows,
+          [{ label: 'Assets', values: trend, color: '#e73958' }],
+          Math.max(1, d3.max(trend)),
+          true,
+        ),
+        seriesKey('Now', '#e73958', alerts.length),
+      ) +
+      panel('Open by risk', breakdown(open)) +
+      stamp +
+      '</div>' +
+      '<div class="duo"><div>' +
       panel(
         tab + ' · ' + list.length,
         paginate(
@@ -347,14 +458,30 @@
       '</div><div>' +
       panel(
         'Review progress',
-        `<div class="dial" style="--p:${pct}%"><span>${pct}%</span></div><p>${alerts.filter((a) => a.ack).length} of ${alerts.length} reviewed</p>${Object.entries(
-          types,
-        )
-          .map(([t, label]) =>
-            bar(label, alerts.filter((a) => a.type === t && !a.ack).length, alerts.length),
+        `<div class="review"><div class="review-stat"><b>${pct}%</b><small>${reviewed} of ${alerts.length} reviewed</small></div><div class="beads">${alerts
+          .slice()
+          .sort((a, b) => Number(b.ack) - Number(a.ack))
+          .slice(0, 120)
+          .map(
+            (a) =>
+              `<button aria-label="${esc(a.name)} · ${status(a)}" title="${esc(a.name)} · ${status(a)}" data-do="asset/${a.id}" style="--bead:${a.ack ? '#24a667' : colors[level(score(a))]}">${a.ack ? '✓' : ''}</button>`,
           )
-          .join('')}`,
-        '<small>Open by risk</small>',
+          .join('')}</div>${alerts.length > 120 ? '<small>First 120 assets</small>' : ''}</div>`,
+      ) +
+      panel(
+        'Open by region',
+        regions
+          .map(([r, g], i) => ({ r, i, n: g.filter((a) => !a.ack && score(a) >= db.threshold).length }))
+          .filter((x) => x.n)
+          .sort((a, b) => b.n - a.n)
+          .map(({ r, n, i }) =>
+            action(
+              'region/' + i,
+              `<span>${esc(r)}</span><i style="--length:${(100 * n) / open.length}%;--tone:#e83557"></i><b>${n}</b>`,
+              'rank',
+            ),
+          )
+          .join('') || empty('All caught up.'),
       ) +
       '</div></div>'
     );
@@ -377,6 +504,19 @@
         .join(''),
     );
   }
+  function hazardLines() {
+    return Object.entries(types)
+      .map(([k, label]) => ({
+        label,
+        color: tones[k],
+        values: series(
+          items.filter((a) => a.type === k),
+          +f.days,
+          db.threshold,
+        ).map((r) => r.mean),
+      }))
+      .filter((l) => l.values.length);
+  }
   function insights() {
     const leaders = items
       .map((a) => {
@@ -385,48 +525,77 @@
       })
       .filter((x) => x.values.length > 1)
       .sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+    const lines = hazardLines(),
+      top = leaders[0];
     return (
       header(
         'Risk intelligence',
         'Mean scores · Last ' + f.days + ' days',
         action('reports', 'Reports ↗', 'solid'),
       ) +
-      calendar() +
-      '<div class="split">' +
+      '<div class="duo">' +
       panel(
-        'Largest changes',
+        'Hazard trends',
+        Instruments.plot(rows, lines) +
+          '<div class="series-legend">' +
+          lines.map((l) => seriesKey(l.label, l.color, l.values.at(-1))).join('') +
+          '</div>',
+        action('days-menu', f.days + ' days ⌄', 'pill'),
+      ) +
+      panel(
+        'Largest shift',
+        `<div class="shift"><img src="assets/insight-orb.png" alt=""><div>${top ? `<strong>${top.d > 0 ? '+' : ''}${top.d}<small> pts</small></strong><div>${esc(top.a.name)}</div>${spark(top.values, tones[top.a.type])}${action('asset/' + top.a.id, 'Inspect asset ↗', 'link')}` : 'Waiting for history'}</div></div>`,
+      ) +
+      '</div>' +
+      '<div class="duo"><div>' +
+      calendar() +
+      panel(
+        'Asset changes',
         leaders
-          .slice(0, 8)
+          .slice(0, 6)
           .map(({ a, values, d }) =>
             action(
               'asset/' + a.id,
-              `<span>${esc(a.name)}</span>${spark(values, d < 0 ? '#22a35a' : '#df3555')}<b>${d > 0 ? '+' : ''}${d} pts</b>`,
+              `<span>${esc(a.name)}</span>${spark(values, tones[a.type])}<b>${d > 0 ? '+' : ''}${d} pts</b>`,
               'movement',
             ),
           )
           .join('') || empty('Waiting for more history.'),
       ) +
-      panel('Regional scores', regions.map(([r, g], i) => regionRow(r, g, i)).join('')) +
-      '</div>'
+      '</div><div>' +
+      panel('Regional scores', regions.map(([r, g], i) => rank(r, g, i)).join('')) +
+      panel('Risk distribution', breakdown(items, true)) +
+      '</div></div>'
     );
   }
   function reports() {
+    const days = rows.map((r) => r.mean),
+      diff = days.at(-1) - days[0];
     return (
       header(
         'Portfolio report',
-        day() + ' · ' + (db.demo ? 'Demo data' : 'Local data'),
+        rows[0].date + ' — ' + day() + ' · ' + (db.demo ? 'Demo data' : 'Local data'),
         action('csv', 'CSV ↓') + action('print', 'Print / PDF', 'solid'),
       ) +
-      `<div class="split"><div>` +
+      `<article class="card cover">${Instruments.panorama()}<div><h2 class="ct">Portfolio risk score</h2><strong>${average(items)}<small> / 100</small></strong><span>${diff > 0 ? '+' : ''}${diff} pts · ${rows.length} days</span><div class="cover-stats">${[
+        [items.length, 'Assets'],
+        [regions.length, 'Regions'],
+        [alerts.filter((a) => !a.ack).length, 'Open alerts'],
+      ]
+        .map(([v, l]) => `<span><b>${v}</b>${l}</span>`)
+        .join('')}</div></div></article>` +
+      '<div class="report-panels">' +
       panel(
-        'Risk score',
-        `<div class="reportscore">${average(items)}<small>/100</small>${spark(rows.map((r) => r.mean))}</div><p>${rows[0].date} — ${day()} · ${items.length} assets · ${alerts.filter((a) => !a.ack).length} open alerts</p>`,
+        'Portfolio trend',
+        Instruments.plot(rows, [{ label: 'Mean', color: '#e73556', values: days }], 100, true),
+        seriesKey('Peak', '#e73556', Math.max(...days)),
       ) +
-      '</div>' +
+      panel('Exposure', breakdown(items, true)) +
       panel(
-        'Exposure',
-        Object.keys(colors)
-          .map((l) => bar(l, items.filter((a) => level(score(a)) === l).length, items.length))
+        'Top regions',
+        regions
+          .slice(0, 5)
+          .map(([r, g], i) => rank(r, g, i))
           .join(''),
       ) +
       '</div>' +
@@ -435,44 +604,82 @@
         items
           .map(
             (a) =>
-              `<div class="reportrow"><b>${esc(a.name)}</b><span>${esc(a.region)}</span><span>${types[a.type]}</span><span>${score(a)} · ${level(score(a))}</span><span>${status(a)}</span></div>`,
+              `<div class="reportrow"><b>${esc(a.name)}</b><span>${esc(a.region)}</span><span class="hazard" style="--tone:${tones[a.type]}">${icon(icons[a.type])}${types[a.type]}</span>${spark(traceValues(a), tones[a.type])}<span>${score(a)} · ${level(score(a))}</span><span>${status(a)}</span></div>`,
           )
           .join(''),
       )
     );
   }
+  function activity() {
+    const counts = new Map(),
+      flagged = new Map();
+    for (const a of db.assets)
+      for (const [date, value] of a.history) {
+        counts.set(date, (counts.get(date) || 0) + 1);
+        if (value >= db.threshold) flagged.set(date, (flagged.get(date) || 0) + 1);
+      }
+    const days = d3.range(-111, 1).map(day);
+    const peak = d3.max(days, (d) => flagged.get(d) || 0),
+      max = peak || 1;
+    return panel(
+      'Flagged readings',
+      `<div class="activity-peak"><strong>${peak}</strong> daily peak <span>Threshold · ${db.threshold}</span></div><div class="activity">${days.map((d) => `<button data-do="activity/${d}" aria-label="${d} · ${flagged.get(d) || 0} of ${counts.get(d) || 0} flagged" title="${d} · ${flagged.get(d) || 0} of ${counts.get(d) || 0} flagged" style="--amount:${(100 * (flagged.get(d) || 0)) / max}%"></button>`).join('')}</div><div class="scale"><span>${days[0]}</span><span>Today</span></div>`,
+      `<small>${d3.sum(days, (d) => flagged.get(d) || 0).toLocaleString()} in 16 weeks</small>`,
+    );
+  }
   function dataView() {
     return (
       header('Portfolio data', 'Stored in this browser', action('backup', 'Backup ↓', 'solid')) +
-      '<div class="split">' +
+      '<div class="duo data-layout"><div>' +
       panel(
         db.demo ? 'Demo portfolio' : 'My portfolio',
-        `<div class="reportscore">${db.assets.length}<small>assets</small>${Art.archive()}</div><p>${db.demo ? 'Includes simulated readings. Start empty to use your own portfolio.' : 'Back up your data before clearing browser storage.'}</p><div class="tools">${action('add', 'Add asset')}${action('clear', 'Start empty')}${action('demo', 'Restore demo')}</div>`,
+        `<div class="archive-hero"><div><strong>${db.assets.length}</strong> assets<small>${d3.sum(db.assets, (a) => a.history.length).toLocaleString()} readings</small></div>${Art.archive()}</div><div class="tools">${action('add', '＋ Add asset')}${action('clear', 'Start empty')}${action('demo', 'Restore demo')}</div>`,
       ) +
+      activity() +
+      '</div><div>' +
       panel(
         'Import portfolio',
-        `<p>Choose a CSV register or a Sentry JSON backup. Review the asset count before replacing this portfolio.</p><input type="file" id="upload" aria-label="Import portfolio" accept=".csv,.json,text/csv,application/json"><p id="error" role="alert"></p><div class="tools">${action('template', 'CSV template ↓')}${action('format', 'JSON format ↗')}</div>`,
+        `<label class="upload"><input type="file" id="upload" aria-label="Import portfolio" accept=".csv,.json,text/csv,application/json"><svg viewBox="0 0 120 80" aria-hidden="true"><g transform="rotate(-15 60 50)"><rect x="28" y="7" width="46" height="59" rx="7" fill="#ffc4ba"/><path d="M37 22h27m-27 8h20" stroke="#fff" stroke-width="3"/></g><g transform="rotate(12 60 50)"><rect x="47" y="6" width="46" height="59" rx="7" fill="#60cbbc"/><path d="M56 20h26m-26 8h20" stroke="#fff" stroke-width="3"/></g><path d="M19 36Q19 31 25 31H95Q101 31 101 36L96 68Q95 73 90 73H30Q25 73 24 68Z" fill="#ffffffdb" stroke="#d5e5e7"/><path d="M60 62V43M51 52l9-9 9 9" fill="none" stroke="#233c40" stroke-width="2.5" stroke-linecap="round"/></svg>Drop a file or browse<small>CSV register or JSON backup</small></label><div id="error" role="alert"></div><div class="tools">${action('template', 'CSV template ↓')}${action('format', 'JSON format ↗')}</div>`,
       ) +
-      '</div>'
+      footprint(db.assets) +
+      '</div></div>'
     );
   }
   function preview(limit) {
     const scores = db.assets.map(score);
-    return `<div class="chead"><output>${limit}</output><small>${scores.filter((v) => v >= limit).length} of ${scores.length} assets flagged</small></div>${Art.histogram(scores, limit)}`;
+    return `<div class="limit"><div><output>${limit}</output><small>/ 100</small><div>${scores.filter((v) => v >= limit).length} of ${scores.length} flagged</div></div>${Instruments.meter(limit)}</div>${Art.histogram(scores, limit)}`;
+  }
+  function guide() {
+    return Object.entries(colors)
+      .map(([name, c], i) => {
+        const scores = db.assets.map(score).filter((v) => level(v) === name);
+        const count = scores.length;
+        const lo = [0, 35, 65, 85][i],
+          hi = [34, 64, 84, 100][i];
+        const bins = d3
+          .range(12)
+          .map((k) => scores.filter((v) => Math.floor(((v - lo) * 12) / (hi - lo + 1)) === k).length);
+        const max = d3.max(bins) || 1;
+        const interval = ['0–34', '35–64', '65–84', '85–100'][i];
+        return `<div class="grade"><span class="grade-art" style="--tone:${c}">${bins.map((n) => `<i style="height:${6 + (92 * n) / max}%;opacity:${n ? 1 : 0.24}"></i>`).join('')}</span><b>${name}</b><span>${interval}</span><small>${count} assets</small></div>`;
+      })
+      .join('');
   }
   function settings() {
     return (
       header('Settings', 'Local preferences', action('data', 'Portfolio data ↗', 'solid')) +
-      '<div class="split">' +
+      '<form id="prefs"><div class="duo"><div>' +
       panel(
         'Alert threshold',
-        `<form id="prefs"><div id="preview">${preview(db.threshold)}</div><input aria-label="Alert threshold" type="range" min="1" max="100" value="${db.threshold}"><p>Assets at or above this score appear in your inbox.</p><label class="check"><input type="checkbox" ${document.body.classList.contains('still') ? 'checked' : ''}> Reduce motion</label><button class="solid">Save changes</button></form>`,
+        `<div id="preview">${preview(db.threshold)}</div><input aria-label="Alert threshold" type="range" min="1" max="100" value="${db.threshold}"><div class="scale"><span>1</span><span>100</span></div><p>Flag assets at or above this score.</p><button class="solid">Save changes</button>`,
       ) +
+      '</div><div>' +
+      panel('Score guide', guide()) +
       panel(
-        'Score guide',
-        `<p>Portfolio scores are equal-weight averages of the latest asset readings. The date filter sets the history window.</p>${['Low · 0–34', 'Moderate · 35–64', 'High · 65–84', 'Critical · 85–100'].map((l, i) => `<p class="key"><i style="background:${Object.values(colors)[i]}"></i>${l}</p>`).join('')}`,
+        'Motion',
+        `<label class="motion"><input type="checkbox" ${document.body.classList.contains('still') ? 'checked' : ''}><span>Reduce motion</span><i></i><div class="motion-art">${landscape('water')}</div></label>`,
       ) +
-      '</div>'
+      '</div></div></form>'
     );
   }
   try {
@@ -488,6 +695,7 @@
   }
   function render() {
     view = Object.hasOwn(names, location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+    work.dataset.page = view;
     document.title = names[view] + ' · Sentry';
     all('.nav a').forEach((a) => {
       const on = a.dataset.view === view;
@@ -496,10 +704,13 @@
       else a.removeAttribute('aria-current');
     });
     const admin = ['data', 'settings'].includes(view);
+    if (admin) $('.filter-toggle').setAttribute('aria-expanded', 'false');
     $('.filters').innerHTML = filters()
       .map(([k, title, list]) => select(k, title, list, f[k], 'dd'))
       .join('');
     $('.filters').hidden = admin;
+    $('.filter-toggle').hidden = admin;
+    $('.filter-toggle').classList.toggle('scoped', Boolean(f.region || f.type || f.id || f.days !== '90'));
     items = db.assets
       .filter((a) => matches(a) && (!f.type || a.type === f.type))
       .sort((a, b) => score(b) - score(a));
@@ -543,10 +754,34 @@
         data: dataView,
         settings,
       }[view]();
+    if (!base && !none) drawGlobe();
   }
   $('.main').insertAdjacentHTML('afterbegin', '<p id="warning" role="alert"></p>');
   $('.topbar').insertAdjacentHTML('beforeend', '<div class="context"></div>');
+  all('.logo').forEach((el) => clickable(el, 'home', 'Sentry home'));
+  all('.nav a').forEach((a) =>
+    a.insertAdjacentHTML(
+      'beforeend',
+      `<span class="nav-caption">${{ overview: 'Home', map: 'Map', insights: 'Insights' }[a.dataset.view] || names[a.dataset.view]}</span>`,
+    ),
+  );
+  work.addEventListener('pointermove', (e) => {
+    const mark = e.target.closest('.hit');
+    if (!mark) return;
+    const box = mark.closest('.plot'),
+      tip = box.querySelector('.readout');
+    tip.textContent = mark.dataset.label;
+    tip.style.left =
+      Math.max(
+        0,
+        Math.min(
+          box.clientWidth - tip.offsetWidth,
+          e.clientX - box.getBoundingClientRect().left - tip.offsetWidth / 2,
+        ),
+      ) + 'px';
+  });
   function dialog(title, body) {
+    $('.chart-tip')?.classList.remove('on');
     modal.innerHTML = `<div class="chead"><h2 id="modal-title">${esc(title)}</h2>${action('dismiss', '×', 'dismiss')}</div>${body}`;
     if (!modal.open) modal.showModal();
     modal.scrollTop = 0;
@@ -556,9 +791,9 @@
     const values = series([a], +f.days, db.threshold).map((r) => r.mean);
     dialog(
       a.name,
-      `<div class="emptyart">${landscape(a.type)}</div><p>${esc(a.region)} · ${types[a.type]} · #${a.id}</p><div class="reportscore">${score(a)}<small>${level(score(a))}</small>${spark(values)}</div>
- <p>${a.history.at(-1)[0]} · ${status(a)}</p><div class="tools">${action('edit/' + a.id, 'Edit asset', 'solid')}${score(a) >= db.threshold ? action('ack/' + a.id, a.ack ? 'Reopen' : '✓ Review') : ''}${action('locate/' + a.id, 'Locate ↗')}</div>
- <details><summary>Reading history · ${a.history.length}</summary>${a.history
+      `<div class="asset-art">${landscape(a.type)}<strong>${score(a)}<small> / 100</small></strong></div><div class="detail-meta"><span class="hazard" style="--tone:${tones[a.type]}">${icon(icons[a.type])}${types[a.type]}</span><span>${esc(a.region)}</span><b style="color:${colors[level(score(a))]}">${level(score(a))}</b></div>
+ <div class="detail-trend"><span>${values.length} days<small>${a.history.at(-1)[0]} · ${status(a)}</small></span>${spark(values, tones[a.type])}</div><div class="tools">${action('edit/' + a.id, 'Edit asset', 'solid')}${score(a) >= db.threshold ? action('ack/' + a.id, a.ack ? 'Reopen' : '✓ Review') : ''}${action('locate/' + a.id, 'Locate ↗')}</div>
+ <details><summary>Reading history · ${a.history.length}</summary><p>#${a.id} · ${a.lat}°, ${a.lon}°</p>${a.history
    .slice()
    .reverse()
    .map(([date, v]) => bar(date, v))
@@ -570,7 +805,7 @@
       `<label>${title}<input required name="${name}" value="${esc(value)}" maxlength="60" ${attrs}></label>`;
     dialog(
       a ? 'Edit asset' : 'Add asset',
-      `<form id="editor">
+      `<div id="edit-art">${landscape(a?.type || 'wildfire')}</div><form id="editor">
  ${field('name', 'Asset name', a?.name, 'pattern=".*\\S.*"')}${field('region', 'Region', a?.region, 'pattern=".*\\S.*"')}
  <div class="pair">${field('lat', 'Latitude', a?.lat, 'type="number" step="any" min="-90" max="90"')}${field('lon', 'Longitude', a?.lon, 'type="number" step="any" min="-180" max="180"')}</div>
  <div class="pair"><label>Risk type${select('type', '', Object.entries(types), a?.type)}</label>${field('score', 'Score today', a ? score(a) : '', 'type="number" min="0" max="100"')}</div>
@@ -721,8 +956,50 @@
       case 'next':
         page += cmd === 'next' ? 1 : -1;
         render();
-        $('.panel').scrollIntoView({ block: 'start' });
+        ($('.pager')?.closest('.panel') || $('.panel')).scrollIntoView({ block: 'start' });
         break;
+      case 'filters': {
+        const expanded = b.getAttribute('aria-expanded') !== 'true';
+        b.setAttribute('aria-expanded', String(expanded));
+        break;
+      }
+      case 'home':
+        reset();
+        go('overview');
+        break;
+      case 'whole-map':
+        reset();
+        go('map');
+        break;
+      case 'layer':
+        maps[1].density = id === 'density';
+        site = null;
+        $('#site').hidden = true;
+        layerKey();
+        maps[1].schedule();
+        break;
+      case 'activity': {
+        const readings = db.assets
+          .flatMap((a) => {
+            const entry = a.history.find(([date]) => date === id);
+            return entry ? [{ name: a.name, value: entry[1] }] : [];
+          })
+          .sort((a, b) => b.value - a.value);
+        dialog(
+          id,
+          `<p>${readings.filter((a) => a.value >= db.threshold).length} flagged · ${readings.length} readings</p>` +
+            readings.map((a) => bar(a.name, a.value)).join(''),
+        );
+        break;
+      }
+      case 'level': {
+        const subset = items.filter((a) => level(score(a)) === id);
+        dialog(
+          id + ' risk · ' + subset.length,
+          subset.map(assetRow).join('') || empty('No assets at this level.'),
+        );
+        break;
+      }
       case 'reading': {
         const r = rows[id];
         dialog(
@@ -846,6 +1123,7 @@
   });
   document.addEventListener('change', async (e) => {
     const el = e.target;
+    if (el.matches('#editor select')) $('#edit-art').innerHTML = landscape(el.value);
     if (el.closest('.filters')) {
       f[el.name] = el.value;
       site = null;
@@ -895,6 +1173,10 @@
       $('.search input').focus();
     }
     if (e.key === 'Escape' && !modal.open) {
+      if ($('.filter-toggle').getAttribute('aria-expanded') === 'true') {
+        $('.filter-toggle').setAttribute('aria-expanded', 'false');
+        $('.filter-toggle').focus();
+      }
       site = null;
       $('#site').hidden = true;
     }

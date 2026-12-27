@@ -4,7 +4,17 @@ A browser-local environmental risk dashboard based on the Juice Lab mockups. Ope
 
 ![Overview](docs/overview.png)
 
-[World map](docs/map.png) · [Asset register](docs/assets.png) · [Intelligence](docs/intelligence.png) · [Implementation plan](PLAN.md) · [Delivery log](PROGRESS.md)
+| [World map](docs/map.png) | [Asset density](docs/density.png) |
+| --- | --- |
+| ![Sites](docs/map.png) | ![Density](docs/density.png) |
+| [Asset register](docs/assets.png) | [Alert inbox](docs/alerts.png) |
+| ![Register](docs/assets.png) | ![Alerts](docs/alerts.png) |
+| [Intelligence](docs/intelligence.png) | [Reports](docs/reports.png) |
+| ![Intelligence](docs/intelligence.png) | ![Report](docs/reports.png) |
+| [Portfolio data](docs/data.png) | [Settings](docs/settings.png) |
+| ![Data](docs/data.png) | ![Settings](docs/settings.png) |
+
+[Implementation plan](PLAN.md) · [Delivery log](PROGRESS.md)
 
 ## Start a portfolio
 
@@ -22,6 +32,9 @@ Browser storage is local to your browser profile and origin. File storage can va
 - Low covers 0–34, Moderate 35–64, High 65–84 and Critical 85–100. High-risk totals include Critical. The alert tile shows open alerts. Its historical bars count scores meeting the current threshold before review.
 - Each exposure column estimates one day's distribution using 22 dots. The trend line shows the average score and bars show the percentage at high or critical risk. Open **Intelligence** for exact daily counts.
 - Map pin numbers count assets at identical coordinates. Pin centers show the location's mean risk level. Terrain colors are regional artwork from the reference, independent of scores. Zoom in to pan. Use **Locate** in asset details to isolate a location.
+- On the world map, **Asset density** draws contours of relative asset concentration. The colors rescale with the current view and filters. Select **Sites** for counts and scores.
+- Select a risk chip for matching assets, an exposure column for daily counts, or a review dot to inspect an alert. On phones, open the sliders beside search for all four filters.
+- **Portfolio data** shows the last 16 weeks of recorded scores at or above your current threshold. Select a day to inspect its readings. This calendar uses actual entries only, so a day without a reading contributes zero.
 - **Share** opens the system share sheet or copies a text summary. **Reports** supports browser printing and Save as PDF where available.
 
 ## Import a CSV
@@ -41,6 +54,7 @@ IDs allow letters A–Z, digits, underscores and hyphens. IDs, names and regions
 - `data/dashboard-data.js` contains the demo generator, validation, CSV parsing, history and score aggregation.
 - `workspace.js` connects navigation, data, dialogs, storage and export. `visuals.js` draws the landscape prints, traces, archive and threshold chart.
 - `charts.js` renders responsive D3 charts. `map.js` draws projected terrain and markers. Regional colors and terrain settings are in `data/map-config.js`.
+- `instruments.js` draws the globe, charts, dials and panoramic report. `instruments.css` handles these views, map layers and inspector layouts.
 - `styles.css` contains the reference styles. `workspace.css` adds controls, layouts, motion and print rules.
 - Run `node --test tests/portfolio.cjs` for model tests. With Playwright installed and Google Chrome available, run `node tests/workflow.cjs` from the repository root. It uses an isolated browser context.
 
